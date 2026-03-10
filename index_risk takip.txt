@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ERM Risk Dashboard</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #08101f;
+        color: #e5e7eb;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 24px;
+        background: #10192f;
+        border-bottom: 1px solid #23304a;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .title {
+        font-size: 24px;
+        font-weight: 700;
+      }
+      .sub {
+        font-size: 12px;
+        color: #94a3b8;
+        margin-top: 4px;
+      }
+      .top-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        border: none;
+        border-radius: 8px;
+        padding: 10px 14px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .btn-primary {
+        background: #2563eb;
+        color: white;
+      }
+      .btn-success {
+        background: #16a34a;
+        color: white;
+      }
+      .btn-warning {
+        background: #f59e0b;
+        color: white;
+      }
+      .btn-danger {
+        background: #dc2626;
+        color: white;
+      }
+      .btn-secondary {
+        background: transparent;
+        color: #cbd5e1;
+        border: 1px solid #334155;
+      }
+      .container {
+        max-width: 1480px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .card {
+        background: #10192f;
+        border: 1px solid #23304a;
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .card .label {
+        color: #94a3b8;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .card .value {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      .section {
+        background: #10192f;
+        border: 1px solid #23304a;
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 20px;
+      }
+      .section h2 {
+        margin: 0 0 14px;
+        font-size: 20px;
+      }
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      .toolbar input, .toolbar select {
+        background: #08101f;
+        color: #e5e7eb;
+        border: 1px solid #26304a;
+        border-radius: 8px;
+        padding: 10px 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th, td {
+        padding: 12px 10px;
+        border-bottom: 1px solid #22304a;
+        text-align: left;
+        font-size: 14px;
+        vertical-align: top;
+      }
+      th {
+        color: #94a3b8;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .status-open { background: #3a2312; color: #fb923c; }
+      .status-watch { background: #12263f; color: #60a5fa; }
+      .status-closed { background: #123222; color: #4ade80; }
+
+      .level-low { color: #4ade80; font-weight: 700; }
+      .level-medium { color: #facc15; font-weight: 700; }
+      .level-high { color: #fb923c; font-weight: 700; }
+      .level-critical { color: #f87171; font-weight: 700; }
+
+      .trend-up { color: #f87171; font-weight: 700; }
+      .trend-flat { color: #facc15; font-weight: 700; }
+      .trend-down { color: #4ade80; font-weight: 700; }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 20px;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 20px;
+      }
+      .matrix {
+        display: grid;
+        grid-template-columns: 40px repeat(5, 1fr);
+        gap: 6px;
+        align-items: center;
+      }
+      .matrix-label {
+        text-align: center;
+        color: #94a3b8;
+        font-size: 12px;
+      }
+      .cell {
+        min-height: 52px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        border: 1px solid rgba(255,255,255,0.08);
+      }
+      .c-low { background: #11291b; color: #4ade80; }
+      .c-medium { background: #3a3511; color: #facc15; }
+      .c-high { background: #3b2510; color: #fb923c; }
+      .c-critical { background: #3a1717; color: #f87171; }
+
+      .small-note {
+        font-size: 12px;
+        color: #94a3b8;
+        margin-top: 8px;
+      }
+
+      .bar-row {
+        margin-bottom: 14px;
+      }
+      .bar-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 6px;
+      }
+      .bar-track {
+        height: 10px;
+        border-radius: 999px;
+        background: #08101f;
+        overflow: hidden;
+        border: 1px solid #22304a;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #2563eb, #38bdf8);
+      }
+
+      .top-risk-item {
+        padding: 12px 0;
+        border-bottom: 1px solid #22304a;
+      }
+      .top-risk-item:last-child {
+        border-bottom: none;
+      }
+
+      .action-buttons {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .hidden-file {
+        display: none;
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 1000;
+      }
+      .modal {
+        width: 100%;
+        max-width: 980px;
+        background: #10192f;
+        border: 1px solid #26304a;
+        border-radius: 16px;
+        padding: 20px;
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .form-group.full { grid-column: 1 / -1; }
+      .form-group label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 12px;
+        color: #94a3b8;
+      }
+      .form-group input,
+      .form-group select,
+      .form-group textarea {
+        width: 100%;
+        background: #08101f;
+        color: #e5e7eb;
+        border: 1px solid #26304a;
+        border-radius: 8px;
+        padding: 10px 12px;
+      }
+      .risk-boxes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-top: 18px;
+      }
+      .risk-box {
+        border: 1px solid #26304a;
+        border-radius: 12px;
+        padding: 14px;
+        background: #08101f;
+      }
+      .risk-box h3 {
+        margin: 0 0 10px;
+        font-size: 14px;
+      }
+      .mini {
+        font-size: 12px;
+        color: #94a3b8;
+        margin-bottom: 6px;
+      }
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      @media (max-width: 1200px) {
+        .cards { grid-template-columns: 1fr 1fr; }
+        .grid-2, .grid-3, .risk-boxes, .form-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div>
+        <div class="title">ERM Risk Dashboard</div>
+        <div class="sub">Doğal Risk • Kontrol Riski • Artık Risk • Risk Appetite • Zone / Süreç / Owner</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-warning" onclick="downloadImportTemplate()">Import Şablonu</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">CSV Import</button>
+        <button class="btn btn-success" onclick="exportExcel()">Excel Report İndir</button>
+        <button class="btn btn-primary" onclick="openModal()">+ Yeni Risk</button>
+        <input id="importFile" class="hidden-file" type="file" accept=".csv" onchange="importCSV(event)" />
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="cards">
+        <div class="card">
+          <div class="label">Toplam Risk</div>
+          <div class="value" id="stat-total">0</div>
+        </div>
+        <div class="card">
+          <div class="label">Açık Risk</div>
+          <div class="value" id="stat-open">0</div>
+        </div>
+        <div class="card">
+          <div class="label">Kritik Doğal Risk</div>
+          <div class="value" id="stat-critical">0</div>
+        </div>
+        <div class="card">
+          <div class="label">Risk Appetite Üstü</div>
+          <div class="value" id="stat-appetite">0</div>
+        </div>
+        <div class="card">
+          <div class="label">Ort. Azaltım</div>
+          <div class="value" id="stat-reduction">0%</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Risk Register</h2>
+        <div class="toolbar">
+          <input id="searchInput" placeholder="Risk ara..." oninput="render()" />
+          <select id="categoryFilter" onchange="render()">
+            <option value="Tümü">Tüm Kategoriler</option>
+            <option value="Kurumsal">Kurumsal</option>
+            <option value="Operasyonel">Operasyonel</option>
+            <option value="IT">IT</option>
+            <option value="Siber Güvenlik">Siber Güvenlik</option>
+          </select>
+          <select id="statusFilter" onchange="render()">
+            <option value="Tümü">Tüm Durumlar</option>
+            <option value="Açık">Açık</option>
+            <option value="İzleniyor">İzleniyor</option>
+            <option value="Kapalı">Kapalı</option>
+          </select>
+          <select id="zoneFilter" onchange="render()">
+            <option value="Tümü">Tüm Zonelar</option>
+          </select>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Risk</th>
+              <th>Zone</th>
+              <th>Süreç</th>
+              <th>Kategori</th>
+              <th>Durum</th>
+              <th>Owner</th>
+              <th>Doğal</th>
+              <th>Kontrol</th>
+              <th>Artık</th>
+              <th>Trend</th>
+              <th>Appetite</th>
+              <th>Azaltım</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="riskTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="grid-3">
+        <div class="section">
+          <h2>Top 10 Kritik Risk</h2>
+          <div id="topRiskList"></div>
+        </div>
+
+        <div class="section">
+          <h2>Kategori Dağılımı</h2>
+          <div id="categoryBars"></div>
+        </div>
+
+        <div class="section">
+          <h2>Risk Appetite Özeti</h2>
+          <div id="appetiteSummary"></div>
+          <div class="small-note">Eşik: Artık Risk Skoru &gt; 12 ise yönetim eskalasyonu önerilir.</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="section">
+          <h2>Artık Risk Matrisi</h2>
+          <div class="matrix" id="matrix"></div>
+          <div class="small-note">Bu matris, kontrollerden sonra kalan riski gösterir.</div>
+        </div>
+
+        <div class="section">
+          <h2>Yüksek Öncelikli Riskler</h2>
+          <div id="highRiskList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal">
+        <h2 id="modalTitle">Yeni Risk</h2>
+
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Risk Başlığı</label>
+            <input id="f-title" />
+          </div>
+
+          <div class="form-group">
+            <label>Zone</label>
+            <input id="f-zone" placeholder="Örn: Zone 6" />
+          </div>
+
+          <div class="form-group">
+            <label>Süreç</label>
+            <input id="f-process" placeholder="Örn: Treasury / Procurement / IT Ops" />
+          </div>
+
+          <div class="form-group">
+            <label>Kategori</label>
+            <select id="f-category">
+              <option>Kurumsal</option>
+              <option>Operasyonel</option>
+              <option>IT</option>
+              <option>Siber Güvenlik</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Durum</label>
+            <select id="f-status">
+              <option>Açık</option>
+              <option>İzleniyor</option>
+              <option>Kapalı</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Owner</label>
+            <input id="f-owner" />
+          </div>
+
+          <div class="form-group">
+            <label>Tarih</label>
+            <input id="f-date" type="date" />
+          </div>
+
+          <div class="form-group full">
+            <label>Açıklama</label>
+            <textarea id="f-description" rows="3"></textarea>
+          </div>
+
+          <div class="form-group full">
+            <label>Trend</label>
+            <select id="f-trend">
+              <option value="down">Azalıyor</option>
+              <option value="flat">Stabil</option>
+              <option value="up">Artıyor</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="risk-boxes">
+          <div class="risk-box">
+            <h3>Doğal Risk</h3>
+            <div class="mini">Olasılık</div>
+            <input id="f-inherent-p" type="range" min="1" max="5" value="3" oninput="updateRangeLabels()" />
+            <div class="mini" id="lbl-inherent-p">3/5</div>
+            <div class="mini">Etki</div>
+            <input id="f-inherent-i" type="range" min="1" max="5" value="3" oninput="updateRangeLabels()" />
+            <div class="mini" id="lbl-inherent-i">3/5</div>
+          </div>
+
+          <div class="risk-box">
+            <h3>Kontrol Riski</h3>
+            <div class="mini">Olasılık</div>
+            <input id="f-control-p" type="range" min="1" max="5" value="2" oninput="updateRangeLabels()" />
+            <div class="mini" id="lbl-control-p">2/5</div>
+            <div class="mini">Etki</div>
+            <input id="f-control-i" type="range" min="1" max="5" value="2" oninput="updateRangeLabels()" />
+            <div class="mini" id="lbl-control-i">2/5</div>
+          </div>
+
+          <div class="risk-box">
+            <h3>Artık Risk</h3>
+            <div class="mini">Olasılık</div>
+            <input id="f-residual-p" type="range" min="1" max="5" value="1" oninput="updateRangeLabels()" />
+            <div class="mini" id="lbl-residual-p">1/5</div>
+            <div class="mini">Etki</div>
+            <input id="f-residual-i" type="range" min="1" max="5" value="1" oninput="updateRangeLabels()" />
+            <div class="mini" id="lbl-residual-i">1/5</div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
+          <button class="btn btn-primary" onclick="saveRisk()">Kaydet</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const APPETITE_THRESHOLD = 12;
+      const STORAGE_KEY = "erm_risks_v2";
+      let editId = null;
+
+      const defaultRisks = [
+        {
+          id: 1,
+          title: "Veri İhlali",
+          zone: "Zone 6",
+          process: "Bilgi Güvenliği",
+          category: "Siber Güvenlik",
+          status: "Açık",
+          owner: "Ahmet Yılmaz",
+          date: "2026-02-10",
+          description: "Yetkisiz erişim sonucu müşteri verilerinin sızdırılması",
+          trend: "up",
+          inherent: { p: 5, i: 5 },
+          control: { p: 3, i: 4 },
+          residual: { p: 2, i: 3 }
+        },
+        {
+          id: 2,
+          title: "ERP Sistem Arızası",
+          zone: "Zone 6",
+          process: "IT Operations",
+          category: "IT",
+          status: "İzleniyor",
+          owner: "Fatma Kaya",
+          date: "2026-01-25",
+          description: "Kritik iş süreçlerini yöneten ERP sisteminin kesintiye uğraması",
+          trend: "flat",
+          inherent: { p: 3, i: 5 },
+          control: { p: 2, i: 4 },
+          residual: { p: 2, i: 2 }
+        },
+        {
+          id: 3,
+          title: "Tedarik Zinciri Kesintisi",
+          zone: "Zone 5B",
+          process: "Procurement",
+          category: "Operasyonel",
+          status: "Açık",
+          owner: "Mehmet Demir",
+          date: "2026-03-01",
+          description: "Ana tedarikçilerin teslimat yapamaması",
+          trend: "up",
+          inherent: { p: 4, i: 4 },
+          control: { p: 3, i: 3 },
+          residual: { p: 2, i: 3 }
+        },
+        {
+          id: 4,
+          title: "Yönetimsel Karar Gecikmesi",
+          zone: "Zone 6",
+          process: "Governance",
+          category: "Kurumsal",
+          status: "Kapalı",
+          owner: "Zeynep Arslan",
+          date: "2026-02-05",
+          description: "Kritik karar alma süreçlerinde gecikme yaşanması",
+          trend: "down",
+          inherent: { p: 3, i: 4 },
+          control: { p: 2, i: 3 },
+          residual: { p: 1, i: 2 }
+        }
+      ];
+
+      let risks = loadRisks();
+
+      function loadRisks() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) return JSON.parse(saved);
+        } catch (e) {}
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultRisks));
+        return [...defaultRisks];
+      }
+
+      function persistRisks() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(risks));
+      }
+
+      function score(obj) {
+        return Number(obj.p) * Number(obj.i);
+      }
+
+      function level(score) {
+        if (score >= 16) return { text: "Kritik", cls: "level-critical", cell: "c-critical" };
+        if (score >= 10) return { text: "Yüksek", cls: "level-high", cell: "c-high" };
+        if (score >= 5) return { text: "Orta", cls: "level-medium", cell: "c-medium" };
+        return { text: "Düşük", cls: "level-low", cell: "c-low" };
+      }
+
+      function statusBadge(status) {
+        if (status === "Açık") return `<span class="badge status-open">Açık</span>`;
+        if (status === "İzleniyor") return `<span class="badge status-watch">İzleniyor</span>`;
+        return `<span class="badge status-closed">Kapalı</span>`;
+      }
+
+      function trendBadge(trend) {
+        if (trend === "up") return `<span class="trend-up">🔺 Artıyor</span>`;
+        if (trend === "flat") return `<span class="trend-flat">➖ Stabil</span>`;
+        return `<span class="trend-down">🔻 Azalıyor</span>`;
+      }
+
+      function appetiteBadge(riskScore) {
+        if (riskScore > APPETITE_THRESHOLD) {
+          return `<span class="badge" style="background:#3a1717;color:#f87171;">Aşıyor</span>`;
+        }
+        return `<span class="badge" style="background:#123222;color:#4ade80;">Uyumlu</span>`;
+      }
+
+      function reduction(r) {
+        const inh = score(r.inherent);
+        const res = score(r.residual);
+        if (!inh) return 0;
+        return Math.round(((inh - res) / inh) * 100);
+      }
+
+      function populateZoneFilter() {
+        const zoneFilter = document.getElementById("zoneFilter");
+        const current = zoneFilter.value || "Tümü";
+        const zones = [...new Set(risks.map(r => (r.zone || "").trim()).filter(Boolean))].sort();
+        zoneFilter.innerHTML = `<option value="Tümü">Tüm Zonelar</option>` + zones.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join("");
+        zoneFilter.value = zones.includes(current) ? current : "Tümü";
+      }
+
+      function getFilteredRisks() {
+        const search = document.getElementById("searchInput").value.toLowerCase();
+        const category = document.getElementById("categoryFilter").value;
+        const status = document.getElementById("statusFilter").value;
+        const zone = document.getElementById("zoneFilter").value;
+
+        return risks.filter(r => {
+          const text = [
+            r.title || "",
+            r.owner || "",
+            r.category || "",
+            r.zone || "",
+            r.process || ""
+          ].join(" ").toLowerCase();
+
+          const matchesSearch = text.includes(search);
+          const matchesCategory = category === "Tümü" || r.category === category;
+          const matchesStatus = status === "Tümü" || r.status === status;
+          const matchesZone = zone === "Tümü" || r.zone === zone;
+
+          return matchesSearch && matchesCategory && matchesStatus && matchesZone;
+        });
+      }
+
+      function renderStats(filtered) {
+        document.getElementById("stat-total").textContent = filtered.length;
+        document.getElementById("stat-open").textContent = filtered.filter(r => r.status === "Açık").length;
+        document.getElementById("stat-critical").textContent = filtered.filter(r => score(r.inherent) >= 16).length;
+        document.getElementById("stat-appetite").textContent = filtered.filter(r => score(r.residual) > APPETITE_THRESHOLD).length;
+        const avg = filtered.length ? Math.round(filtered.reduce((a, r) => a + reduction(r), 0) / filtered.length) : 0;
+        document.getElementById("stat-reduction").textContent = avg + "%";
+      }
+
+      function renderTable(filtered) {
+        const tbody = document.getElementById("riskTableBody");
+        tbody.innerHTML = filtered.map(r => {
+          const inh = score(r.inherent);
+          const ctl = score(r.control);
+          const res = score(r.residual);
+
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:700">${escapeHtml(r.title)}</div>
+                <div style="font-size:12px;color:#94a3b8">${escapeHtml(r.date || "-")}</div>
+              </td>
+              <td>${escapeHtml(r.zone || "-")}</td>
+              <td>${escapeHtml(r.process || "-")}</td>
+              <td>${escapeHtml(r.category)}</td>
+              <td>${statusBadge(r.status)}</td>
+              <td>${escapeHtml(r.owner || "-")}</td>
+              <td><span class="${level(inh).cls}">${inh} (${level(inh).text})</span></td>
+              <td><span class="${level(ctl).cls}">${ctl} (${level(ctl).text})</span></td>
+              <td><span class="${level(res).cls}">${res} (${level(res).text})</span></td>
+              <td>${trendBadge(r.trend || "flat")}</td>
+              <td>${appetiteBadge(res)}</td>
+              <td>${reduction(r)}%</td>
+              <td>
+                <div class="action-buttons">
+                  <button class="btn btn-secondary" onclick="editRisk(${r.id})">Düzenle</button>
+                  <button class="btn btn-danger" onclick="deleteRisk(${r.id})">Sil</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function renderTopRisks(filtered) {
+        const container = document.getElementById("topRiskList");
+        const top = [...filtered].sort((a, b) => score(b.residual) - score(a.residual)).slice(0, 10);
+
+        if (!top.length) {
+          container.innerHTML = `<div style="color:#94a3b8">Risk bulunmuyor.</div>`;
+          return;
+        }
+
+        container.innerHTML = top.map(r => `
+          <div class="top-risk-item">
+            <div style="font-weight:700">${escapeHtml(r.title)}</div>
+            <div style="font-size:13px;color:#94a3b8">${escapeHtml(r.zone || "-")} • ${escapeHtml(r.process || "-")} • ${escapeHtml(r.owner || "-")}</div>
+            <div style="margin-top:6px">
+              <span class="${level(score(r.residual)).cls}">Artık Risk: ${score(r.residual)}</span>
+              <span style="margin-left:10px">${trendBadge(r.trend || "flat")}</span>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderHighRisks(filtered) {
+        const container = document.getElementById("highRiskList");
+        const high = [...filtered]
+          .sort((a, b) => score(b.inherent) - score(a.inherent))
+          .filter(r => score(r.inherent) >= 10);
+
+        if (!high.length) {
+          container.innerHTML = `<div style="color:#94a3b8">Yüksek risk bulunmuyor.</div>`;
+          return;
+        }
+
+        container.innerHTML = high.map(r => `
+          <div class="top-risk-item">
+            <div style="font-weight:700">${escapeHtml(r.title)}</div>
+            <div style="color:#94a3b8;font-size:13px">${escapeHtml(r.zone || "-")} • ${escapeHtml(r.process || "-")} • ${escapeHtml(r.owner || "-")}</div>
+            <div style="margin-top:6px" class="${level(score(r.inherent)).cls}">
+              Doğal Risk: ${score(r.inherent)} / Artık Risk: ${score(r.residual)}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderCategoryBars(filtered) {
+        const categories = ["Kurumsal", "Operasyonel", "IT", "Siber Güvenlik"];
+        const container = document.getElementById("categoryBars");
+        const max = Math.max(...categories.map(c => filtered.filter(r => r.category === c).length), 1);
+
+        container.innerHTML = categories.map(cat => {
+          const count = filtered.filter(r => r.category === cat).length;
+          const pct = (count / max) * 100;
+          return `
+            <div class="bar-row">
+              <div class="bar-head">
+                <span>${cat}</span>
+                <span>${count}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderAppetiteSummary(filtered) {
+        const container = document.getElementById("appetiteSummary");
+        const over = filtered.filter(r => score(r.residual) > APPETITE_THRESHOLD);
+        const within = filtered.filter(r => score(r.residual) <= APPETITE_THRESHOLD);
+
+        container.innerHTML = `
+          <div class="bar-row">
+            <div class="bar-head">
+              <span>Appetite Üstü</span>
+              <span>${over.length}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${filtered.length ? (over.length / filtered.length) * 100 : 0}%; background: linear-gradient(90deg,#ef4444,#f97316)"></div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head">
+              <span>Appetite İçinde</span>
+              <span>${within.length}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${filtered.length ? (within.length / filtered.length) * 100 : 0}%; background: linear-gradient(90deg,#22c55e,#38bdf8)"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderMatrix(filtered) {
+        const matrix = document.getElementById("matrix");
+        let html = `<div></div>`;
+        for (let i = 1; i <= 5; i++) {
+          html += `<div class="matrix-label">${i}</div>`;
+        }
+
+        for (let p = 5; p >= 1; p--) {
+          html += `<div class="matrix-label">${p}</div>`;
+          for (let i = 1; i <= 5; i++) {
+            const count = filtered.filter(r => Number(r.residual.p) === p && Number(r.residual.i) === i).length;
+            const lv = level(p * i);
+            html += `<div class="cell ${lv.cell}">${count || ""}</div>`;
+          }
+        }
+        matrix.innerHTML = html;
+      }
+
+      function render() {
+        populateZoneFilter();
+        const filtered = getFilteredRisks();
+        renderStats(filtered);
+        renderTable(filtered);
+        renderTopRisks(filtered);
+        renderHighRisks(filtered);
+        renderCategoryBars(filtered);
+        renderAppetiteSummary(filtered);
+        renderMatrix(filtered);
+      }
+
+      function openModal() {
+        editId = null;
+        document.getElementById("modalTitle").textContent = "Yeni Risk";
+        document.getElementById("f-title").value = "";
+        document.getElementById("f-zone").value = "";
+        document.getElementById("f-process").value = "";
+        document.getElementById("f-category").value = "Kurumsal";
+        document.getElementById("f-status").value = "Açık";
+        document.getElementById("f-owner").value = "";
+        document.getElementById("f-date").value = new Date().toISOString().split("T")[0];
+        document.getElementById("f-description").value = "";
+        document.getElementById("f-trend").value = "down";
+        document.getElementById("f-inherent-p").value = 3;
+        document.getElementById("f-inherent-i").value = 3;
+        document.getElementById("f-control-p").value = 2;
+        document.getElementById("f-control-i").value = 2;
+        document.getElementById("f-residual-p").value = 1;
+        document.getElementById("f-residual-i").value = 1;
+        updateRangeLabels();
+        document.getElementById("modalBackdrop").style.display = "flex";
+      }
+
+      function editRisk(id) {
+        const r = risks.find(x => x.id === id);
+        if (!r) return;
+        editId = id;
+        document.getElementById("modalTitle").textContent = "Riski Düzenle";
+        document.getElementById("f-title").value = r.title;
+        document.getElementById("f-zone").value = r.zone || "";
+        document.getElementById("f-process").value = r.process || "";
+        document.getElementById("f-category").value = r.category;
+        document.getElementById("f-status").value = r.status;
+        document.getElementById("f-owner").value = r.owner;
+        document.getElementById("f-date").value = r.date;
+        document.getElementById("f-description").value = r.description;
+        document.getElementById("f-trend").value = r.trend || "flat";
+        document.getElementById("f-inherent-p").value = r.inherent.p;
+        document.getElementById("f-inherent-i").value = r.inherent.i;
+        document.getElementById("f-control-p").value = r.control.p;
+        document.getElementById("f-control-i").value = r.control.i;
+        document.getElementById("f-residual-p").value = r.residual.p;
+        document.getElementById("f-residual-i").value = r.residual.i;
+        updateRangeLabels();
+        document.getElementById("modalBackdrop").style.display = "flex";
+      }
+
+      function closeModal() {
+        document.getElementById("modalBackdrop").style.display = "none";
+      }
+
+      function updateRangeLabels() {
+        const ids = [
+          ["inherent-p", "f-inherent-p"],
+          ["inherent-i", "f-inherent-i"],
+          ["control-p", "f-control-p"],
+          ["control-i", "f-control-i"],
+          ["residual-p", "f-residual-p"],
+          ["residual-i", "f-residual-i"]
+        ];
+        ids.forEach(([labelId, inputId]) => {
+          document.getElementById("lbl-" + labelId).textContent =
+            document.getElementById(inputId).value + "/5";
+        });
+      }
+
+      function saveRisk() {
+        const item = {
+          id: editId || Date.now(),
+          title: document.getElementById("f-title").value.trim(),
+          zone: document.getElementById("f-zone").value.trim(),
+          process: document.getElementById("f-process").value.trim(),
+          category: document.getElementById("f-category").value,
+          status: document.getElementById("f-status").value,
+          owner: document.getElementById("f-owner").value.trim(),
+          date: document.getElementById("f-date").value,
+          description: document.getElementById("f-description").value.trim(),
+          trend: document.getElementById("f-trend").value,
+          inherent: {
+            p: Number(document.getElementById("f-inherent-p").value),
+            i: Number(document.getElementById("f-inherent-i").value)
+          },
+          control: {
+            p: Number(document.getElementById("f-control-p").value),
+            i: Number(document.getElementById("f-control-i").value)
+          },
+          residual: {
+            p: Number(document.getElementById("f-residual-p").value),
+            i: Number(document.getElementById("f-residual-i").value)
+          }
+        };
+
+        if (!item.title) {
+          alert("Risk başlığı boş olamaz.");
+          return;
+        }
+
+        if (editId) {
+          risks = risks.map(r => r.id === editId ? item : r);
+        } else {
+          risks.unshift(item);
+        }
+
+        persistRisks();
+        closeModal();
+        render();
+      }
+
+      function deleteRisk(id) {
+        const risk = risks.find(r => r.id === id);
+        if (!risk) return;
+        const confirmed = confirm(`"${risk.title}" riskini silmek istiyor musun?`);
+        if (!confirmed) return;
+        risks = risks.filter(r => r.id !== id);
+        persistRisks();
+        render();
+      }
+
+      function exportExcel() {
+        const data = getFilteredRisks();
+
+        const rows = data.map(r => {
+          const inh = score(r.inherent);
+          const ctl = score(r.control);
+          const res = score(r.residual);
+          const appetite = res > APPETITE_THRESHOLD ? "Aşıyor" : "Uyumlu";
+          const trendText = r.trend === "up" ? "Artıyor" : r.trend === "flat" ? "Stabil" : "Azalıyor";
+
+          return `
+            <tr>
+              <td>${escapeHtml(String(r.id))}</td>
+              <td>${escapeHtml(r.title)}</td>
+              <td>${escapeHtml(r.zone || "")}</td>
+              <td>${escapeHtml(r.process || "")}</td>
+              <td>${escapeHtml(r.category)}</td>
+              <td>${escapeHtml(r.status)}</td>
+              <td>${escapeHtml(r.owner || "")}</td>
+              <td>${escapeHtml(r.date || "")}</td>
+              <td>${escapeHtml(r.description || "")}</td>
+              <td>${r.inherent.p}</td>
+              <td>${r.inherent.i}</td>
+              <td>${inh}</td>
+              <td>${r.control.p}</td>
+              <td>${r.control.i}</td>
+              <td>${ctl}</td>
+              <td>${r.residual.p}</td>
+              <td>${r.residual.i}</td>
+              <td>${res}</td>
+              <td>${escapeHtml(trendText)}</td>
+              <td>${escapeHtml(appetite)}</td>
+              <td>${reduction(r)}%</td>
+            </tr>
+          `;
+        }).join("");
+
+        const html = `
+          <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                xmlns:x="urn:schemas-microsoft-com:office:excel"
+                xmlns="http://www.w3.org/TR/REC-html40">
+          <head>
+            <meta charset="UTF-8">
+            <style>
+              table { border-collapse: collapse; }
+              th, td { border: 1px solid #999; padding: 6px; }
+              th { background: #dbeafe; }
+            </style>
+          </head>
+          <body>
+            <table>
+              <tr>
+                <th>ID</th>
+                <th>Risk</th>
+                <th>Zone</th>
+                <th>Süreç</th>
+                <th>Kategori</th>
+                <th>Durum</th>
+                <th>Owner</th>
+                <th>Tarih</th>
+                <th>Açıklama</th>
+                <th>Doğal Olasılık</th>
+                <th>Doğal Etki</th>
+                <th>Doğal Skor</th>
+                <th>Kontrol Olasılık</th>
+                <th>Kontrol Etki</th>
+                <th>Kontrol Skor</th>
+                <th>Artık Olasılık</th>
+                <th>Artık Etki</th>
+                <th>Artık Skor</th>
+                <th>Trend</th>
+                <th>Appetite</th>
+                <th>Azaltım</th>
+              </tr>
+              ${rows}
+            </table>
+          </body>
+          </html>
+        `;
+
+        const blob = new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const date = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `ERM_Risk_Report_${date}.xls`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function downloadImportTemplate() {
+        const csv = [
+          "title,zone,process,category,status,owner,date,description,trend,inherent_p,inherent_i,control_p,control_i,residual_p,residual_i",
+          'Örnek Risk,Zone 6,Treasury,Kurumsal,Açık,Ali Yılmaz,2026-03-10,Örnek açıklama,up,5,4,3,3,2,2'
+        ].join("\n");
+
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "risk_import_template.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function importCSV(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            const text = e.target.result;
+            const rows = parseCSV(text);
+            if (rows.length < 2) {
+              alert("CSV dosyasında veri bulunamadı.");
+              return;
+            }
+
+            const headers = rows[0].map(h => h.trim());
+            const required = [
+              "title","zone","process","category","status","owner","date","description","trend",
+              "inherent_p","inherent_i","control_p","control_i","residual_p","residual_i"
+            ];
+
+            const missing = required.filter(r => !headers.includes(r));
+            if (missing.length) {
+              alert("Eksik kolonlar: " + missing.join(", "));
+              return;
+            }
+
+            const imported = [];
+            for (let i = 1; i < rows.length; i++) {
+              const row = rows[i];
+              if (!row.length || row.every(x => !String(x).trim())) continue;
+
+              const obj = {};
+              headers.forEach((h, idx) => obj[h] = (row[idx] || "").trim());
+
+              if (!obj.title) continue;
+
+              imported.push({
+                id: Date.now() + i,
+                title: obj.title,
+                zone: obj.zone,
+                process: obj.process,
+                category: obj.category || "Kurumsal",
+                status: obj.status || "Açık",
+                owner: obj.owner,
+                date: obj.date,
+                description: obj.description,
+                trend: ["up", "flat", "down"].includes(obj.trend) ? obj.trend : "flat",
+                inherent: {
+                  p: clampRiskValue(obj.inherent_p),
+                  i: clampRiskValue(obj.inherent_i)
+                },
+                control: {
+                  p: clampRiskValue(obj.control_p),
+                  i: clampRiskValue(obj.control_i)
+                },
+                residual: {
+                  p: clampRiskValue(obj.residual_p),
+                  i: clampRiskValue(obj.residual_i)
+                }
+              });
+            }
+
+            if (!imported.length) {
+              alert("İçe aktarılacak geçerli kayıt bulunamadı.");
+              return;
+            }
+
+            const confirmed = confirm(`${imported.length} risk içe aktarılacak. Mevcut listeye eklensin mi?`);
+            if (!confirmed) return;
+
+            risks = [...imported, ...risks];
+            persistRisks();
+            render();
+            alert(`${imported.length} risk başarıyla içe aktarıldı.`);
+          } catch (err) {
+            alert("CSV içe aktarımında hata oluştu.");
+          } finally {
+            event.target.value = "";
+          }
+        };
+        reader.readAsText(file, "utf-8");
+      }
+
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let current = "";
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const char = text[i];
+          const next = text[i + 1];
+
+          if (char === '"') {
+            if (inQuotes && next === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (char === "," && !inQuotes) {
+            row.push(current);
+            current = "";
+          } else if ((char === "\n" || char === "\r") && !inQuotes) {
+            if (char === "\r" && next === "\n") i++;
+            row.push(current);
+            rows.push(row);
+            row = [];
+            current = "";
+          } else {
+            current += char;
+          }
+        }
+
+        if (current.length > 0 || row.length > 0) {
+          row.push(current);
+          rows.push(row);
+        }
+
+        return rows;
+      }
+
+      function clampRiskValue(value) {
+        const num = Number(value);
+        if (Number.isNaN(num)) return 1;
+        return Math.min(5, Math.max(1, num));
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      render();
+    </script>
+  </body>
+</html>
